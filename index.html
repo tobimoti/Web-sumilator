@@ -1,0 +1,179 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .preview-container {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: auto;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .device-frame {
+            background: white;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            border: 12px solid #1f2937;
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+        .status-bar {
+            background: #1f2937;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4b5563;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Toolbar -->
+    <header class="bg-white border-b p-4 shadow-sm flex flex-wrap items-center gap-4 z-10">
+        <div class="flex items-center gap-2 mr-4">
+            <div class="bg-blue-600 p-2 rounded-lg text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                </svg>
+            </div>
+            <h1 class="font-bold text-xl text-gray-800 hidden sm:block">Web Simulator</h1>
+        </div>
+
+        <div class="flex-grow flex items-center bg-gray-100 rounded-full px-4 py-2 border focus-within:ring-2 ring-blue-500">
+            <input type="text" id="urlInput" value="https://www.wikipedia.org" 
+                   class="bg-transparent border-none outline-none w-full text-sm text-gray-700" 
+                   placeholder="Enter URL (e.g., https://example.com)">
+            <button onclick="loadUrl()" class="ml-2 text-blue-600 font-bold hover:text-blue-800">Go</button>
+        </div>
+
+        <div class="flex gap-2">
+            <button onclick="setDevice('mobile')" class="p-2 bg-gray-100 hover:bg-blue-100 rounded-lg transition" title="Mobile">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </button>
+            <button onclick="setDevice('tablet')" class="p-2 bg-gray-100 hover:bg-blue-100 rounded-lg transition" title="Tablet">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </button>
+            <button onclick="setDevice('desktop')" class="p-2 bg-blue-600 text-white rounded-lg transition" id="desktopBtn" title="Desktop">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="preview-container">
+        <div id="deviceFrame" class="device-frame" style="width: 100%; height: 100%; border-width: 0; border-radius: 0;">
+            <div id="statusBar" class="status-bar hidden">
+                <div class="status-dot"></div>
+            </div>
+            <iframe id="browserFrame" src="https://www.wikipedia.org"></iframe>
+        </div>
+    </main>
+
+    <!-- Overlay Message for Security -->
+    <div id="securityMessage" class="fixed bottom-4 left-4 right-4 bg-yellow-50 border-l-4 border-yellow-400 p-4 shadow-lg text-sm text-yellow-700 transition-opacity duration-500">
+        <p><strong>注意:</strong> 多くの主要サイト（Google, YouTubeなど）はセキュリティ上の理由（X-Frame-Options）から、エミュレーター内での表示を制限しています。個人開発のサイトや Wikipedia などで動作を確認してください。</p>
+    </div>
+
+    <script>
+        const deviceFrame = document.getElementById('deviceFrame');
+        const browserFrame = document.getElementById('browserFrame');
+        const statusBar = document.getElementById('statusBar');
+        const urlInput = document.getElementById('urlInput');
+        const securityMessage = document.getElementById('securityMessage');
+
+        function loadUrl() {
+            let url = urlInput.value.trim();
+            if (!url.startsWith('http')) {
+                url = 'https://' + url;
+                urlInput.value = url;
+            }
+            browserFrame.src = url;
+        }
+
+        urlInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                loadUrl();
+            }
+        });
+
+        function setDevice(type) {
+            // Update Buttons
+            const buttons = document.querySelectorAll('header button');
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                if (!btn.classList.contains('text-blue-600')) {
+                    btn.classList.add('bg-gray-100');
+                }
+            });
+
+            // Target the clicked button (via icon/title)
+            const eventBtn = event.currentTarget;
+            eventBtn.classList.remove('bg-gray-100');
+            eventBtn.classList.add('bg-blue-600', 'text-white');
+
+            // Update Frame
+            if (type === 'mobile') {
+                deviceFrame.style.width = '375px';
+                deviceFrame.style.height = '667px';
+                deviceFrame.style.borderWidth = '12px';
+                deviceFrame.style.borderRadius = '24px';
+                statusBar.classList.remove('hidden');
+            } else if (type === 'tablet') {
+                deviceFrame.style.width = '768px';
+                deviceFrame.style.height = '1024px';
+                deviceFrame.style.borderWidth = '12px';
+                deviceFrame.style.borderRadius = '24px';
+                statusBar.classList.remove('hidden');
+            } else {
+                deviceFrame.style.width = '100%';
+                deviceFrame.style.height = '100%';
+                deviceFrame.style.borderWidth = '0';
+                deviceFrame.style.borderRadius = '0';
+                statusBar.classList.add('hidden');
+            }
+        }
+
+        // Hide security message after 8 seconds
+        setTimeout(() => {
+            securityMessage.style.opacity = '0';
+            setTimeout(() => securityMessage.style.display = 'none', 500);
+        }, 8000);
+    </script>
+</body>
+</html>
+
+```
